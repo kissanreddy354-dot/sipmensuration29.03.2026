@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Secure Online Test</title>
+
+<style>
+body{font-family:Arial;background:#f2f2f2;text-align:center;}
+#box{width:900px;margin:auto;background:white;padding:20px;border-radius:10px;}
+.option{display:block;margin:8px;text-align:left;}
+#timer{font-size:20px;color:red;font-weight:bold;}
+</style>
+
+<script>
+
+// 🔗 GOOGLE SHEET API (REPLACE WITH YOURS)
+const API="https://script.google.com/macros/s/AKfycbz5tC-Lmb00TgTP_MXC_qKiDGNvqNQfv-BCloN8ckbrPzYJqwyEFY4sVBBTSoLX23-1/exec";
+
+let timeLeft=2400;
+let questions=[];
+let answers={};
+let current=0;
+let regNumber="";
+let timerInterval;
+let violation=false;
+
+// SAMPLE QUESTIONS (KEEP YOUR FULL SET)
+let allQuestions = [ 
+{
+"q":"If the ratio of the side of the cube to side of the square is 1:2 and the ratio of the length of the rectangle to breadth of the rectangle is 5:4 and the area of the rectangle is 80 cm2. If the perimeter of the rectangle is equal to the area of the square, then find the volume of the cube?",
+"options":["64 cm3","8 cm3","25 cm3","27 cm3","None of these"],
+"answer":"27 cm3"
+},
+{
+"q":"The ratio of the radius of the cylinder and radius of the sphere is 1:2 and the height of the cylinder is 14 cm. If the curved surface area of the cylinder is 616 cm2, then what is the difference between the numerical value of volume of the cylinder and the surface area of the sphere?",
+"options":["308","402","317","423","None of these"],
+"answer":"308"
+},
+{
+"q":"If the length of the cuboid is increased by 30%, height is increased by 10% and breadth is decreased by 40%, then how much percentage does the volume change?",
+"options":["14.2% increased","12.5% decreased","8.2% increased","13.6% decreased","None of these"],
+"answer":"None of these"
+},
+{
+"q":"The circumference of a circle is one-third of the perimeter of a rectangle. The area of the circle is 2464 sq.m. What is the area of the rectangle, if the breadth is 120 m?",
+"options":["18560 sq.m","17280 sq.m","16720 sq.m","19340 sq.m","None of these"],
+"answer":"17280 sq.m"
+},
+{
+"q":"If the surface area of the sphere is 5544 cm2 and the radius of the sphere is 3 cm less than the height of the cone. If the radius of the cone is 7 cm, then what is the curved surface area of the cone?",
+"options":["480 cm2","520 cm2","560 cm2","420 cm2","None of these"],
+"answer":"None of these"
+},
+{
+"q":"The ratio of the length and breadth of a rectangular field is 3:2 and the area is 216 cm2. What is the cost of fencing at Rs.10 per cm?",
+"options":["Rs.450","Rs.560","Rs.600","Rs.640","None of these"],
+"answer":"Rs.600"
+},
+{
+"q":"The area of the circle is 1386 cm2 and the ratio of the breadth of the rectangle to radius of the circle is 4:3. If circumference equals perimeter, what is the area of the rectangle?",
+"options":["1032 cm2","1048 cm2","1056 cm2","1064 cm2","None of these"],
+"answer":"1064 cm2"
+},
+{
+"q":"The volume of the cone is 1232 cm3 and the circumference of the circle is 44 cm. If the radius is same, what is the slant height of the cone?",
+"options":["9 cm","16 cm","25 cm","30 cm","36 cm"],
+"answer":"25 cm"
+},
+{
+"q":"If the length of the rectangle is increased by 20% and breadth is decreased by 15%, then the new area is 510 cm2. Find the original area.",
+"options":["480 cm2","500 cm2","540 cm2","420 cm2","None of these"],
+"answer":"500 cm2"
+},
+{
+"q":"If the surface area of the sphere is 616 cm2 and the radius is equal to cylinder radius. If height is 12 cm, what is the curved surface area of the cylinder?",
+"options":["528 cm2","548 cm2","538 cm2","518 cm2","None of these"],
+"answer":"528 cm2"
+},
+{
+"q":"The circumference of a circle is one-third of the perimeter of a rectangle. The area of the circle is 2464 m2. What is the area of the rectangle, if the breadth is 120 m?",
+"options":["18560 m2","17280 m2","16720 m2","19340 m2","None of these"],
+"answer":"17280 m2"
+},
+{
+"q":"The area of the circle is 1386 cm2 and the ratio of the breadth of the rectangle to radius of the circle is 4:3. If circumference equals perimeter, what is the area of the rectangle?",
+"options":["1032 cm2","1048 cm2","1056 cm2","1064 cm2","None of these"],
+"answer":"1064 cm2"
+},
+{
+"q":"If the ratio of height to radius of the cylinder is 3:2 and the curved surface area is 1848 cm2. If radius is same as cone and height of cone is 9 cm, what is the volume of the cone?",
+"options":["1448 cm3","1648 cm3","1948 cm3","1848 cm3","None of these"],
+"answer":"1848 cm3"
+},
+{
+"q":"A wire forms a rectangle of area 96 cm2 with ratio 3:2. If the same wire forms a circle, what is the area of the circle?",
+"options":["1400/11 cm2","1300/11 cm2","1500/11 cm2","1200/11 cm2","None of these"],
+"answer":"1400/11 cm2"
+},
+{
+"q":"The ratio of radius and height of a cone is 3:4. If curved surface area is 135π m2, find total surface area.",
+"options":["116π m2","216π m2","210π m2","110π m2","196π m2"],
+"answer":"216π m2"
+},
+{
+"q":"Length and breadth of rectangle are x and (x−8). If square area is 324 cm2 and its perimeter is 8 more than rectangle, find rectangle area.",
+"options":["300 cm2","320 cm2","280 cm2","240 cm2","None of these"],
+"answer":"240 cm2"
+},
+{
+"q":"Circumference of two circles are 132 m and 176 m. Find difference between their areas.",
+"options":["1078 m2","1152 m2","986 m2","854 m2","None of these"],
+"answer":"1078 m2"
+},
+{
+"q":"Perimeter of rectangle is twice square. Square side is 20 m and rectangle breadth is 30 m. Find rectangle area.",
+"options":["1250 m2","1300 m2","1350 m2","1500 m2","None of these"],
+"answer":"1500 m2"
+},
+{
+"q":"Ratio of radius of circle to cylinder is 1:2. Height is 8 cm more. If circumference is 22 cm, find cylinder volume.",
+"options":["2110 cm3","2210 cm3","2310 cm3","2410 cm3","None of these"],
+"answer":"2310 cm3"
+},
+{
+"q":"Ratio of radius to height of cylinder is 7:8 and radius to square side is 2:3. If volume is 9856 cm3, find square perimeter.",
+"options":["72 cm","76 cm","80 cm","84 cm","None of these"],
+"answer":"84 cm"
+},
+{
+"q":"Ratio of length to breadth is 5:3 and breadth is 33.33% of square side. If square area is 1296 cm2, find rectangle perimeter.",
+"options":["96 cm","64 cm","72 cm","54 cm","None of these"],
+"answer":"64 cm"
+},
+{
+"q":"Ratio of height to radius of cylinder is 6:7 and base perimeter is 88 cm. Cone volume is 6622 cm3 less. Radius of cone is half. Find cone height.",
+"options":["12 cm","15 cm","18 cm","20 cm","24 cm"],
+"answer":"15 cm"
+},
+{
+"q":"Radius is 40% more than height. If curved surface area is 1980 cm2, find difference between radius and height.",
+"options":["6 cm","9 cm","3 cm","12 cm","None of these"],
+"answer":"6 cm"
+},
+{
+"q":"Length is 37.5% more than breadth and perimeter ratio of rectangle and square is 19:10. If rectangle area is 1408 cm2, find square area.",
+"options":["225 cm2","576 cm2","256 cm2","400 cm2","None of these"],
+"answer":"400 cm2"
+},
+{
+"q":"Ratio of length and breadth is 4:3. Rectangle perimeter is 8 less than square whose area is 900 cm2. If length increases 25%, find rectangle area.",
+"options":["880 cm2","840 cm2","960 cm2","920 cm2","None of these"],
+"answer":"960 cm2"
+},
+{
+"q":"Diagonals of rhombus are 6 cm and 8 cm. Side is half rectangle breadth and rhombus perimeter is 40% of rectangle. Find rectangle area.",
+"options":["120 cm2","140 cm2","180 cm2","160 cm2","150 cm2"],
+"answer":"150 cm2"
+},
+{
+"q":"Volume of cuboid is 4320 cm3 and height is 8 cm more than breadth. Rectangle length is x and cuboid length is (x−6). Perimeter is 80 cm. Find cuboid height.",
+"options":["24 cm","20 cm","28 cm","30 cm","25 cm"],
+"answer":"20 cm"
+},
+{
+"q":"Curved surface area of cylinder is 1056 cm2. Cone radius is half. Cylinder volume is 7392 cm3 and cone volume is 12.5% of it. Find cone height.",
+"options":["21 cm","15 cm","18 cm","12 cm","24 cm"],
+"answer":"18 cm"
+},
+{
+"q":"Radius of sphere is twice cylinder radius. Cylinder CSA is 1232 cm2 and height is 28 cm. Find sphere surface area.",
+"options":["308 cm2","2464 cm2","1848 cm2","616 cm2","None of these"],
+"answer":"2464 cm2"
+},
+{
+"q":"Ratio of rhombus diagonals is 4:3 and rectangle ratio is 3:1. Rectangle perimeter is 56 cm and length is 40% more than rhombus side. Find rhombus area.",
+"options":["208 cm2","248 cm2","228 cm2","232 cm2","216 cm2"],
+"answer":"216 cm2"
+},
+{"q":"If the length of a rectangle is increased by 25% and the breadth is reduced by 33.33% then what will be the effect on its diagonal (approximately)?","options":["7.6%","8.33%","6%","7.33%","No Change"],"answer":"7.6%"},
+
+{"q":"If the area of square is 256 cm2 and the breadth of rectangle is 20% more and the length is 50% more than the side of the square, then find the ratio of area of square to the area of rectangle.","options":["4 : 5","3 : 4","3 : 7","5 : 9","4 : 9"],"answer":"5 : 9"},
+
+{"q":"The perimeter of rectangle of length 2(x + 3) cm and breadth 2(x + 1) cm is double the perimeter of a square of area 225 cm2. Find the area of rectangle.","options":["728 cm2","896 cm2","1024 cm2","1156 cm2","1596 cm2"],"answer":"896 cm2"},
+
+{"q":"P and Q run on two concentric circles. If both run on the larger circle P beats Q by 75 m, find the circumference of the larger circle.","options":["145 m","165 m","110 m","225 m","None of these"],"answer":"110 m"},
+
+{"q":"Difference between area of a circle and rectangle is 394.94 cm2. Length is 25% more and breadth is 10% less than radius. Find perimeter of rectangle.","options":["70.14 cm","66.2 cm","60.2 cm","75.02 cm","62.2 cm"],"answer":"60.2 cm"},
+
+{"q":"Length of rectangle (area 126 cm2) equals radius of circle (area 616 cm2). Find perimeter of rectangle.","options":["42 cm","54 cm","46 cm","52 cm","None of these"],"answer":"46 cm"},
+
+{"q":"Track of width 1.5 m is made inside a 50 m × 35 m park. Find cost at Rs 125 per 10 m2.","options":["Rs. 3005","Rs. 3075","Rs. 3250","Rs. 3450","None of these"],"answer":"Rs. 3075"},
+
+{"q":"Diagonal of rectangular park is 68 m and L:B = 15:8. Find difference between fencing and sodding cost.","options":["Rs. 1768","Rs. 1240","Rs. 1852","Rs. 1632","None of these"],"answer":"Rs. 1632"},
+
+{"q":"Sum of perimeters of rectangle and square is 210 cm. Rectangle dimensions are 40% more and 20% less than square side. Find diagonal of rectangle.","options":["40√5 cm","5√65 cm","4√35 cm","25√2 cm","16√30 cm"],"answer":"5√65 cm"},
+
+{"q":"Perimeter of rectangle is x and circumference of circle is x+8. Ratio conditions given. Find length of rectangle.","options":["28","21","24.5","17.5","None of these"],"answer":"28"},
+
+{"q":"Jeweller has 100 m wire for 3 sides of 1250 m2 rectangle. Find dimensions.","options":["25 × 12.5","50 × 25","30 × 30","40 × 25","None"],"answer":"50 × 25"},
+
+{"q":"Cones melted to form sphere radius 6 cm. Find number of cones.","options":["64","36","27","32","None"],"answer":"32"},
+
+{"q":"Find height of equilateral triangle with area 36√3 m2.","options":["8√3","5√3","4√3","6√3","7√3"],"answer":"6√3"},
+
+{"q":"Square field perimeter exceeds rectangle by 8 cm. Street surrounds square. Find cost.","options":["45000","45500","46000","46500","None"],"answer":"46000"},
+
+{"q":"Rectangular field B:L =1:3. Grass cutting cost Rs 8712. Find fencing cost.","options":["7216","3268","2024","1936","2058"],"answer":"1936"},
+
+{"q":"Area of square exceeds rectangle (14×12) by 28. Find area of incircle.","options":["162","154","132","160","None"],"answer":"154"},
+
+{"q":"Area ratio rectangle:square = 3:5. Square perimeter 100. Find rectangle perimeter.","options":["75","80","85","65","None"],"answer":"80"},
+
+{"q":"80×60 floor tiled with 4 cm tiles. Cost per tile Rs 15. Find total cost.","options":["4500","6000","3000","7500","None"],"answer":"4500"},
+
+{"q":"Rectangle area is one-third of circle. Length = diameter. Breadth 11 cm. Find perimeter.","options":["60","64","36","58","None"],"answer":"None"},
+
+{"q":"Cuboid 15×20×18 painted inside and outside at 5 paisa/m2. Find cost.","options":["9300","93","186","18600","None"],"answer":"186"},
+
+{"q":"Two squares perimeters 480 and 720. Rectangle area = difference. Breadth 60. Find fencing cost.","options":["7200","8400","3600","9000","None"],"answer":"3600"},
+
+{"q":"Parallelogram side 15 m, height 16 m. Cost at Rs 15/m2.","options":["1800","3600","2700","4200","None"],"answer":"3600"},
+
+{"q":"Pizza slice removed. Diameter 21 cm, angle 30°. Find remaining volume.","options":["1460.5","1270.5","1320.5","1120","None"],"answer":"1270.5"},
+
+{"q":"Cylinder height 15 cm less than circumference. CSA 154. Find volume.","options":["289.5","269.5","462","462.5","None"],"answer":"269.5"},
+
+{"q":"Room L:B =3:4, diagonal 25 cm. Find flooring cost at Rs 5/cm2.","options":["1200","1500","960","1800","None"],"answer":"1500"},
+
+{"q":"Sum of volumes cylinder and cone 2190π, r=10, cone height 15. Find ratio heights.","options":["Option A","Option B","Option C","Option D","Option E"],"answer":"Option B"},
+
+{"q":"Breadth is 80% of length. Given relations. Find length.","options":["30","60","25","20","None"],"answer":"30"},
+
+{"q":"Triangle fencing cost Rs 15/m. Sum of two sides 25 m. Which cost not possible?","options":["425","675","725","800","575"],"answer":"800"},
+
+{"q":"Ratio (perimeter^2):(diagonal^2 sum)=98:25. Find ratio (sum sides):(difference).","options":["7:1","5:2","3:4","2:1","None"],"answer":"7:1"},
+
+{"q":"Circle area 616. Rectangle relations. Square side double rectangle length. Find square area.","options":["1764","441","2401","1225","None"],"answer":"1764"},
+
+{"q":"Rectangle area:perimeter=3:1. Square perimeter 20. Find breadth.","options":["12","15","10","20","25"],"answer":"15"},
+
+{"q":"Tiles with perimeter 84, ratio 4:3. Polishing cost Rs 51840. Find number of tiles.","options":["280","300","240","350","320"],"answer":"300"},
+
+{"q":"Rectangle L:B=5:4, L equals cone slant height. Find area.","options":["2250","1800","2040","2000","None"],"answer":"2000"},
+
+{"q":"Cone removed from cylinder r=21 h=15. Find remaining volume.","options":["11260","13860","13420","14280","12960"],"answer":"13860"},
+
+{"q":"Cylinder can volume 770 cm3, sheet cost Rs 308. Find diameter.","options":["3.5","10.5","5","7","None"],"answer":"7"},
+
+{"q":"Tent cylindrical + conical. Find cloth area.","options":["10450","12540","10120","9750","7260"],"answer":"10120"},
+
+{"q":"Rectangle length twice breadth. Area halved. Find perimeter ratio.","options":["1:3","2:3","3:2","3:1","None"],"answer":"3:2"},
+
+{"q":"Rectangle contains largest circle. Difference area 126. Find perimeter.","options":["64","52","68","74","None"],"answer":"68"},
+
+{"q":"Rhombus area 200√3, angle 60°. Find boundary cost.","options":["5140","8088","5920","11508","None"],"answer":"5920"},
+
+{"q":"Square pyramid on cube. Find visible surface area.","options":["4(64+√41)","2(256+√39)","16(16+√41)","4(32+√39)","None"],"answer":"16(16+√41)"},
+
+{"q":"Cylinder and cone filling times given. Find height.","options":["31.5","63","52.5","42","None"],"answer":"63"},
+
+{"q":"Circle inscribed in square side 48. Find remaining area.","options":["465.715","439.715","493.715","433.715","None"],"answer":"493.715"},
+
+{"q":"Cylinder melted into two cones. Find % change surface area.","options":["40%","45%","55%","50%","None"],"answer":"50%"},
+
+{"q":"Triangle area related to rectangle. Find square perimeter.","options":["36","40","44","48","None"],"answer":"48"},
+
+{"q":"Cone radius 10, CSA:TSA=4:5. Find slant height.","options":["30","40","35","42","25"],"answer":"40"},
+
+{"q":"Right triangle with consecutive sides. Find sowing cost.","options":["150","125","300","250","Can't"],"answer":"150"},
+
+{"q":"Circle area 5544. Square diagonal equals radius. Find area difference.","options":["4662","1764","3780","882","None"],"answer":"4662"},
+
+{"q":"30 oxen plough rectangle. Find days for square field.","options":["20","25","30","25.75","None"],"answer":"25"},
+
+{"q":"Rectangle area equals circle. Diameter half square side. Find square area.","options":["1568","1548","1268","1248","None"],"answer":"1568"},
+
+{"q":"Largest square slabs for 3m24cm × 8m28cm floor.","options":["198","204","207","184","None"],"answer":"207"}
+];
+
+// SHUFFLE
+function shuffle(a){
+for(let i=a.length-1;i>0;i--){
+let j=Math.floor(Math.random()*(i+1));
+[a[i],a[j]]=[a[j],a[i]];
+}
+return a;
+}
+
+// START TEST
+function startTest(){
+
+let reg=document.getElementById("reg").value.trim();
+
+if(!/^[0-9]{16}$/.test(reg)){
+alert("Enter valid 16 digit register number");
+return;
+}
+
+regNumber=reg;
+
+// ONE ATTEMPT
+if(localStorage.getItem("exam_"+reg)){
+alert("Already attended");
+return;
+}
+
+beginExam();
+}
+
+// BEGIN EXAM
+function beginExam(){
+
+questions=shuffle(allQuestions).slice(0,50);
+
+document.getElementById("login").style.display="none";
+document.getElementById("test").style.display="block";
+
+enableAntiCheat();
+startTimer();
+loadQuestion();
+}
+
+// TIMER
+function startTimer(){
+timerInterval=setInterval(()=>{
+timeLeft--;
+
+let min=Math.floor(timeLeft/60);
+let sec=timeLeft%60;
+
+document.getElementById("timer").innerText =
+"Time Left: "+min+"m "+sec+"s";
+
+if(timeLeft<=0){
+submitTest();
+}
+},1000);
+}
+
+// LOAD QUESTION
+function loadQuestion(){
+
+let q=questions[current];
+
+let html="<h3>Question "+(current+1)+" / 50</h3>";
+html+="<p>"+q.q+"</p>";
+
+q.options.forEach(o=>{
+html+=`
+<label class="option">
+<input type="radio" name="opt" value="${o}"> ${o}
+</label>`;
+});
+
+document.getElementById("question").innerHTML=html;
+}
+
+// NEXT
+function next(){
+
+let opt=document.querySelector('input[name="opt"]:checked');
+
+if(!opt){
+alert("Select answer");
+return;
+}
+
+answers[current]=opt.value;
+current++;
+
+if(current>=questions.length){
+submitTest();
+return;
+}
+
+loadQuestion();
+}
+
+// SCORE
+function calculateScore(){
+
+let score=0;
+
+questions.forEach((q,i)=>{
+if(answers[i]){
+if(answers[i]===q.answer){
+score+=1;
+}else{
+score-=0.25;
+}
+}
+});
+
+return score.toFixed(2);
+}
+
+// 🔒 ANTI-CHEAT SYSTEM
+function enableAntiCheat(){
+
+// TAB SWITCH
+document.addEventListener("visibilitychange",()=>{
+if(document.hidden){
+violation=true;
+alert("Tab switch detected. Test will be submitted.");
+submitTest();
+}
+});
+
+// COPY BLOCK
+document.addEventListener("copy",e=>e.preventDefault());
+document.addEventListener("cut",e=>e.preventDefault());
+document.addEventListener("paste",e=>e.preventDefault());
+
+// RIGHT CLICK BLOCK
+document.addEventListener("contextmenu",e=>e.preventDefault());
+
+// DEVTOOLS DETECT (basic)
+setInterval(()=>{
+if(window.outerWidth - window.innerWidth > 150){
+violation=true;
+submitTest();
+}
+},1000);
+
+}
+
+// 📄 CSV EXPORT
+function downloadCSV(score){
+
+let csv="Register,Score,Time\n";
+csv+=`${regNumber},${score},${new Date().toLocaleString()}`;
+
+let blob=new Blob([csv],{type:"text/csv"});
+let url=URL.createObjectURL(blob);
+
+let a=document.createElement("a");
+a.href=url;
+a.download="result.csv";
+a.click();
+}
+
+// SUBMIT
+function submitTest(){
+
+clearInterval(timerInterval);
+
+let score=calculateScore();
+
+localStorage.setItem("exam_"+regNumber,"done");
+
+document.body.innerHTML="<h2>Submitting...</h2>";
+
+// GOOGLE SHEET SAVE
+fetch(API,{
+method:"POST",
+body:JSON.stringify({
+register:regNumber,
+score:score,
+violation:violation,
+time:new Date().toLocaleString(),
+answers: JSON.stringify(answers)
+})
+})
+.then(()=>{
+
+document.body.innerHTML=
+"<h2>Submitted Successfully</h2><h3>Score: "+score+"</h3>";
+
+downloadCSV(score);
+
+})
+.catch(()=>{
+
+document.body.innerHTML=
+"<h2>Submitted (Offline)</h2><h3>Score: "+score+"</h3>";
+
+downloadCSV(score);
+
+});
+}
+
+</script>
+</head>
+
+<body>
+
+<div id="box">
+
+<div id="login">
+<h2>Enter Register Number</h2>
+<input type="text" id="reg" placeholder="16 digit register number">
+<br><br>
+<button onclick="startTest()">Start Test</button>
+</div>
+
+<div id="test" style="display:none;">
+<div id="timer"></div>
+<div id="question"></div>
+<br>
+<button onclick="next()">Next</button>
+</div>
+
+</div>
+
+</body>
+</html>
